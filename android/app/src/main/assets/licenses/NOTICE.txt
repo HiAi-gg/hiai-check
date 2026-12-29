@@ -1,0 +1,36 @@
+HiAi-Check for Android
+Copyright (c) 2026 HiAi
+MIT License
+
+The runtime dependencies listed in components.txt are distributed under the Apache License, Version 2.0. This list includes transitive dependencies before Android code shrinking.
+
+AndroidX, Jetpack Compose and Media3
+The Android Open Source Project and contributors
+https://android.googlesource.com/platform/frameworks/support/
+https://github.com/androidx/media
+
+Guava, failureaccess and listenablefuture
+The Guava Authors
+https://github.com/google/guava
+
+Kotlin standard library and JetBrains annotations
+JetBrains s.r.o. and contributors
+https://github.com/JetBrains/kotlin
+https://github.com/JetBrains/java-annotations
+
+Kotlin JVM and shared standard library credits
+Collections derived from GWT, (C) 2007-08 Google Inc. (Apache-2.0)
+UnsignedJVM.kt derived from Guava's UnsignedLongs, (C) 2011 The Guava Authors (Apache-2.0)
+MathJVM.kt derived from Boost special math functions, Copyright Eric Ford & Hubert Holin 2001 (Boost Software License 1.0)
+https://github.com/JetBrains/kotlin/blob/v2.0.21/license/README.md
+
+https://github.com/Kotlin/kotlinx.coroutines/blob/1.9.0/license/NOTICE.txt
+
+=========================================================================
+==  NOTICE file corresponding to the section 4 d of                    ==
+==  the Apache License, Version 2.0,                                   ==
+==  in this case for the kotlinx.coroutines library.                   ==
+=========================================================================
+
+kotlinx.coroutines library.
+Copyright 2016-2024 JetBrains s.r.o and contributors

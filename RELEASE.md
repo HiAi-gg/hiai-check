@@ -1,6 +1,10 @@
 # HiAi-Check v0.2.2
 
-This release pairs **web, PWA and CLI 0.2.2** with **native Android 1.0.0**. The GitHub tag follows the portable client version. Both clients read and write a complete `check/1` package.
+This release pairs **web, PWA and CLI 0.2.2** with **native Android 1.0.1**. The GitHub tag follows the portable client version. Both clients read and write a complete `check/1` package.
+
+## Android 1.0.1
+
+Open **Help → Open-source licenses** in the library to read the credits, dependency versions and license texts offline. This build uses the same package and signing certificate as 1.0.0. Install the attached APK over the previous native version without uninstalling. Keep a backup of your projects.
 
 ## Highlights
 
@@ -14,8 +18,8 @@ This release pairs **web, PWA and CLI 0.2.2** with **native Android 1.0.0**. The
 | File | Contents |
 | --- | --- |
 | `HiAi-Check-0.2.2-source.zip` | Ready-to-open offline HTML, portable source, CLI, PWA assets, tests and legacy WebView shell |
-| `HiAi-Check-v1.0.0.apk` | Signed native app for Android 10+, package `gg.hiai.check`, version code 5 |
-| `HiAi-Check-v1.0.0-android-source.zip` | Native Kotlin and Jetpack Compose project, unit tests and build instructions |
+| `HiAi-Check-v1.0.1.apk` | Signed native app for Android 10+, package `gg.hiai.check`, version code 6 |
+| `HiAi-Check-v1.0.1-android-source.zip` | Native Kotlin and Jetpack Compose project, unit tests and build instructions |
 | `SHA256SUMS` | SHA-256 digests of the three named downloads |
 
 GitHub also provides automatic source archives for the whole repository. Use the named portable ZIP to open the app without building it.
@@ -28,4 +32,4 @@ Download all four release assets into one directory. On Linux run `sha256sum -c 
 
 The portable and native builds have separate version numbers. The offline source archive includes generated files. For an independent source and binary check, build the portable app in a clone, set ANDROID_HOME to the SDK with Build Tools 36.0.0 and run `bash scripts/verify-release.sh /path/to/downloads` from the repository root. This checks file hashes, the APK signature and alignment, and source files against the named ZIPs. It does not require the private signing key.
 
-[Web app](https://hiai.gg/check) · [Android installation](https://hiai.gg/check/apk) · [Privacy](https://hiai.gg/check/privacy)
+[Web app](https://hiai.gg/check) · [Android APK](https://github.com/HiAi-gg/hiai-check/releases/download/v0.2.2/HiAi-Check-v1.0.1.apk) · [Privacy](https://hiai.gg/check/privacy)

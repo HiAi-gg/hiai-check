@@ -24,6 +24,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -142,6 +147,11 @@ fun ExportDialog(
 
 @Composable
 fun HelpDialog(onDismiss: () -> Unit) {
+    var showLicenses by rememberSaveable { mutableStateOf(false) }
+    if (showLicenses) {
+        LicenseDialog { showLicenses = false }
+        return
+    }
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -167,11 +177,9 @@ fun HelpDialog(onDismiss: () -> Unit) {
                     color = CheckSoft,
                     fontSize = 13.sp,
                 )
-                Text(
-                    "Open-source notices: HiAi-Check (MIT), AndroidX / Jetpack Compose / Media3 (Apache-2.0).",
-                    color = CheckSoft,
-                    fontSize = 12.sp,
-                )
+                OutlinedButton(onClick = { showLicenses = true }) {
+                    Text("Open-source licenses", color = CheckLime)
+                }
                 Spacer(Modifier.height(2.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
@@ -206,6 +214,56 @@ fun HelpDialog(onDismiss: () -> Unit) {
             ) {
                 Text("Close", fontWeight = FontWeight.Bold)
             }
+        },
+    )
+}
+
+@Composable
+private fun LicenseDialog(onBack: () -> Unit) {
+    val entries = remember {
+        linkedMapOf(
+            "NOTICE.txt" to "Credits and notices",
+            "MIT.txt" to "HiAi-Check · MIT",
+            "components.txt" to "Android dependencies",
+            "Apache-2.0.txt" to "Apache License 2.0",
+            "BSL-1.0.txt" to "Boost Software License 1.0",
+        )
+    }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val back: () -> Unit = { if (selected == null) onBack() else selected = null }
+    val file = selected
+    val assets = LocalContext.current.assets
+    AlertDialog(
+        onDismissRequest = back,
+        containerColor = CheckSurface,
+        title = {
+            Text(
+                file?.let { entries[it] } ?: "Open-source licenses",
+                color = CheckText,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            if (file == null) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    entries.forEach { (name, label) ->
+                        TextButton(onClick = { selected = name }, modifier = Modifier.fillMaxWidth()) {
+                            Text(label, color = CheckLime)
+                        }
+                    }
+                }
+            } else {
+                val content = remember(assets, file) {
+                    assets.open("licenses/$file").bufferedReader().use { it.readText() }
+                }
+                Text(
+                    content, modifier = Modifier.verticalScroll(rememberScrollState()),
+                    color = CheckText, fontSize = 14.sp, lineHeight = 20.sp,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = back) { Text("Back", color = CheckLime) }
         },
     )
 }

@@ -12,8 +12,8 @@ android {
         applicationId = "gg.hiai.check"
         minSdk = 29
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.0"
+        versionCode = 6
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -74,10 +74,9 @@ android {
             useLegacyPackaging = false
         }
         resources {
+            merges += setOf("META-INF/LICENSE*", "META-INF/NOTICE*")
             excludes += setOf(
                 "META-INF/DEPENDENCIES",
-                "META-INF/LICENSE*",
-                "META-INF/NOTICE*",
                 "META-INF/*.kotlin_module"
             )
         }
@@ -110,3 +109,28 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
+
+// Require an attribution review whenever the release dependency graph changes.
+val verifyReleaseLicenses by tasks.registering {
+    val runtime = configurations.named("releaseRuntimeClasspath")
+    val licenses = file("src/main/assets/licenses")
+    doLast {
+        val modules = runtime.get().incoming.artifacts.artifacts.map { artifact ->
+            val id = artifact.id.componentIdentifier
+            check(id is org.gradle.api.artifacts.component.ModuleComponentIdentifier) {
+                "Review license of local dependency $id"
+            }
+            "${id.group}:${id.module}:${id.version}"
+        }.toSortedSet()
+        check(modules.toList() == licenses.resolve("components.txt").readLines()) {
+            "Review runtime licenses and update components.txt and NOTICE.txt. Resolved dependencies:\n" +
+                modules.joinToString("\n")
+        }
+        check(licenses.resolve("MIT.txt").readText() == rootProject.file("LICENSE").readText())
+        listOf("NOTICE.txt", "Apache-2.0.txt", "BSL-1.0.txt").forEach {
+            check(licenses.resolve(it).length() > 0) { "Missing license asset: $it" }
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyReleaseLicenses) }
