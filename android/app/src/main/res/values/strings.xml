@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HiAi-Check</string>
+    <string name="on_this_device">On this device</string>
+    <string name="hero_title">Check your media</string>
+    <string name="hero_subtitle">Inspect video, photos, or an ordered carousel completely offline.</string>
+    <string name="choose_files">Choose files</string>
+    <string name="try_sample">Try sample carousel</string>
+    <string name="help">Help</string>
+    <string name="local_library">Local library</string>
+    <string name="no_media_yet">No media yet.</string>
+    <string name="add_files">+ Files</string>
+    <string name="search_hint">Find media, captions or tags</string>
+    <string name="remove">Remove</string>
+    <string name="back_to_library">Library</string>
+    <string name="export">Export</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+</resources>

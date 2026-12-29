@@ -1,0 +1,22 @@
+{
+  "name": "hiai-check",
+  "version": "0.2.2",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun notices.ts && bun build.ts",
+    "start": "bun serve.ts",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json", "test": "bun test"
+  },
+  "dependencies": {
+    "@noble/hashes": "2.5.1",
+    "fflate": "0.8.4",
+    "svelte": "5.57.0"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "svelte-check": "4.8.2",
+    "typescript": "6.0.3"
+  }
+}

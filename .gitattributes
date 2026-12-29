@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+# Upstream notices include mixed line endings. Preserve the bytes of each license.
+portable/THIRD-PARTY.txt -text -whitespace

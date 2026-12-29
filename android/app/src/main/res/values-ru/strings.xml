@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HiAi-Check</string>
+    <string name="on_this_device">На устройстве</string>
+    <string name="hero_title">Проверьте медиа</string>
+    <string name="hero_subtitle">Проверка видео, фото и каруселей полностью офлайн.</string>
+    <string name="choose_files">Выбрать файлы</string>
+    <string name="try_sample">Демо-карусель</string>
+    <string name="help">Справка</string>
+    <string name="local_library">Локальная библиотека</string>
+    <string name="no_media_yet">Пока нет файлов.</string>
+    <string name="add_files">+ Файлы</string>
+    <string name="search_hint">Поиск по имени, подписи и тегам</string>
+    <string name="remove">Удалить</string>
+    <string name="back_to_library">Библиотека</string>
+    <string name="export">Экспорт</string>
+    <string name="close">Закрыть</string>
+    <string name="cancel">Отмена</string>
+</resources>
