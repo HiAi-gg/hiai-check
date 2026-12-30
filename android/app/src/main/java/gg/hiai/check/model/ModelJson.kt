@@ -5,24 +5,42 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object ModelJson {
-    fun encodeLibrary(items: List<MediaSeries>): String {
+    fun encodeLibrary(items: List<MediaSeries>, projects: List<String> = emptyList()): String {
         val arr = JSONArray()
         for (s in items) arr.put(encodeSeries(s))
+        val projArr = JSONArray()
+        for (p in LibraryOrganizer.allProjects(items, projects)) projArr.put(p)
         return JSONObject()
             .put("schema", "hiai-check.library/1")
+            .put("projects", projArr)
             .put("items", arr)
             .toString()
     }
 
-    fun decodeLibrary(raw: String): List<MediaSeries> {
+    fun decodeLibrary(raw: String): List<MediaSeries> = decodeLibrarySnapshot(raw).items
+
+    fun decodeLibrarySnapshot(raw: String): LibrarySnapshot {
         val root = JSONObject(raw)
-        val arr = root.optJSONArray("items") ?: return emptyList()
-        return buildList {
+        val arr = root.optJSONArray("items") ?: return LibrarySnapshot(emptyList(), emptyList())
+        val items = buildList {
             for (i in 0 until arr.length()) {
                 val obj = arr.optJSONObject(i) ?: continue
                 runCatching { decodeSeries(obj) }.getOrNull()?.let { add(it) }
             }
         }
+        val projArr = root.optJSONArray("projects")
+        val explicit = buildList {
+            if (projArr != null) {
+                for (i in 0 until projArr.length()) {
+                    val p = projArr.optString(i, "")
+                    if (p.isNotBlank()) add(p)
+                }
+            }
+        }
+        return LibrarySnapshot(
+            items = items,
+            projects = LibraryOrganizer.allProjects(items, explicit),
+        )
     }
 
     fun encodeSeries(s: MediaSeries): JSONObject {
@@ -34,6 +52,7 @@ object ModelJson {
             .put("activeIndex", s.activeIndex)
             .put("revision", s.revision)
             .put("updatedAtMs", s.updatedAtMs)
+            .put("project", s.project)
             .put("versions", versions)
     }
 
@@ -50,6 +69,7 @@ object ModelJson {
             activeIndex = active,
             revision = o.optInt("revision", 0),
             updatedAtMs = o.optLong("updatedAtMs", 0L),
+            project = LibraryOrganizer.normalizeProjectName(o.optString("project", "")),
         )
     }
 

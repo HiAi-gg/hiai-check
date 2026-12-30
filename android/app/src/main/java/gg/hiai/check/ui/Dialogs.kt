@@ -21,6 +21,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -262,8 +264,128 @@ private fun LicenseDialog(onBack: () -> Unit) {
                 )
             }
         },
-        confirmButton = {
+                confirmButton = {
             TextButton(onClick = back) { Text("Back", color = CheckLime) }
+        },
+    )
+}
+
+@Composable
+fun ProjectAssignDialog(
+    currentProject: String,
+    projects: List<String>,
+    title: String = "Assign project",
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var newName by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CheckSurface,
+        title = { Text(title, color = CheckText, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TextButton(
+                    onClick = { onSelect(""); onDismiss() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        if (currentProject.isEmpty()) "✓ Unsorted (no project)" else "Unsorted (no project)",
+                        color = if (currentProject.isEmpty()) CheckLime else CheckText,
+                    )
+                }
+                projects.forEach { proj ->
+                    val selected = proj.equals(currentProject, ignoreCase = true)
+                    TextButton(
+                        onClick = { onSelect(proj); onDismiss() },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (selected) "✓ $proj" else proj,
+                            color = if (selected) CheckLime else CheckText,
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    placeholder = { Text("New project name", color = CheckSoft) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = CheckLime,
+                        unfocusedBorderColor = CheckBorder,
+                        focusedTextColor = CheckText,
+                        unfocusedTextColor = CheckText,
+                    ),
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val trimmed = newName.trim()
+                    if (trimmed.isNotEmpty()) onSelect(trimmed)
+                    onDismiss()
+                },
+                enabled = newName.trim().isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(containerColor = CheckLime, contentColor = CheckLimeInk),
+            ) {
+                Text("Create & move", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close", color = CheckSoft) }
+        },
+    )
+}
+
+@Composable
+fun ProjectNameDialog(
+    title: String,
+    initialValue: String = "",
+    confirmLabel: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var value by rememberSaveable { mutableStateOf(initialValue) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CheckSurface,
+        title = { Text(title, color = CheckText, fontWeight = FontWeight.Bold) },
+        text = {
+            OutlinedTextField(
+                value = value,
+                onValueChange = { value = it },
+                placeholder = { Text("Client or campaign name", color = CheckSoft) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = CheckLime,
+                    unfocusedBorderColor = CheckBorder,
+                    focusedTextColor = CheckText,
+                    unfocusedTextColor = CheckText,
+                ),
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val trimmed = value.trim()
+                    if (trimmed.isNotEmpty()) onConfirm(trimmed)
+                    onDismiss()
+                },
+                enabled = value.trim().isNotEmpty(),
+                colors = ButtonDefaults.buttonColors(containerColor = CheckLime, contentColor = CheckLimeInk),
+            ) {
+                Text(confirmLabel, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = CheckSoft) }
         },
     )
 }

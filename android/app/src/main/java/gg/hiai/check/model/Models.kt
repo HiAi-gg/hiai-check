@@ -118,6 +118,30 @@ data class MediaVersion(
     }
 }
 
+enum class LibrarySort(val label: String) {
+    PROJECT("By project"),
+    NEWEST("Newest"),
+    NAME("Name"),
+    STATUS("Status"),
+    TYPE("Type"),
+}
+
+enum class QueueItemKind { VIDEO, PHOTO, CAROUSEL, ZIP }
+
+enum class QueueItemStatus { QUEUED, CHECKING, DONE, ERROR, CANCELLED }
+
+data class CheckQueueItem(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String,
+    val kind: QueueItemKind,
+    val project: String = "",
+    val status: QueueItemStatus = QueueItemStatus.QUEUED,
+    val progress: Int = 0,
+    val stage: String = "Queued",
+    val resultSeriesId: String? = null,
+    val error: String? = null,
+)
+
 data class MediaSeries(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -125,9 +149,61 @@ data class MediaSeries(
     val activeIndex: Int = 0,
     val revision: Int = 0,
     val updatedAtMs: Long = System.currentTimeMillis(),
+    val project: String = "",
 ) {
     val activeVersion: MediaVersion
         get() = versions.getOrElse(activeIndex) { versions.first() }
+
+    val isVideo: Boolean
+        get() = activeVersion.slides.firstOrNull()?.isVideo == true
+}
+
+data class LibrarySnapshot(
+    val items: List<MediaSeries>,
+    val projects: List<String> = emptyList(),
+)
+
+object LibraryOrganizer {
+    fun normalizeProjectName(raw: String): String = raw.trim().replace(Regex("\\s+"), " ").take(48)
+
+    fun allProjects(items: List<MediaSeries>, explicit: List<String>): List<String> =
+        (explicit + items.map { it.project })
+            .map(::normalizeProjectName)
+            .filter { it.isNotEmpty() }
+            .distinctBy { it.lowercase() }
+            .sortedWith(String.CASE_INSENSITIVE_ORDER)
+
+    fun sortItems(items: List<MediaSeries>, sort: LibrarySort): List<MediaSeries> = when (sort) {
+        LibrarySort.PROJECT -> items.sortedWith(
+            compareBy<MediaSeries> { it.project.isEmpty() }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.project }
+                .thenByDescending { it.updatedAtMs },
+        )
+        LibrarySort.NEWEST -> items.sortedByDescending { it.updatedAtMs }
+        LibrarySort.NAME -> items.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+        LibrarySort.STATUS -> items.sortedWith(
+            compareBy<MediaSeries> { ReviewStatuses.all.indexOf(it.activeVersion.status).let { idx -> if (idx < 0) 99 else idx } }
+                .thenByDescending { it.updatedAtMs },
+        )
+        LibrarySort.TYPE -> items.sortedWith(
+            compareBy<MediaSeries> { if (it.isVideo) 0 else 1 }
+                .thenByDescending { it.updatedAtMs },
+        )
+    }
+
+    fun groupByProject(items: List<MediaSeries>): List<Pair<String, List<MediaSeries>>> {
+        val grouped = linkedMapOf<String, MutableList<MediaSeries>>()
+        for (item in items) {
+            val key = normalizeProjectName(item.project)
+            grouped.getOrPut(key) { mutableListOf() }.add(item)
+        }
+        return grouped.entries
+            .sortedWith(
+                compareBy<Map.Entry<String, MutableList<MediaSeries>>> { it.key.isEmpty() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.key },
+            )
+            .map { it.key to it.value }
+    }
 }
 
 object ReviewStatuses {

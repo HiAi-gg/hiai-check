@@ -75,6 +75,12 @@ class MainActivity : ComponentActivity() {
                     if (uri != null) vm.importFullReport(uri)
                 }
 
+                val pickCoverLauncher = rememberLauncherForActivityResult(
+                    contract = ActivityResultContracts.OpenDocument(),
+                ) { uri ->
+                    if (uri != null) vm.setCustomCoverFromUri(uri)
+                }
+
                 val createDocumentLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
                 ) { destUri ->
@@ -110,11 +116,19 @@ class MainActivity : ComponentActivity() {
                             onTrySample = { vm.loadSampleCarousel() },
                             onOpenSeries = { vm.selectSeries(it) },
                             onDeleteSeries = { vm.removeSeries(it) },
+                            onAssignProject = { sid, proj -> vm.assignSeriesProject(sid, proj) },
+                            onSelectProjectFilter = { vm.selectProjectFilter(it) },
+                            onCreateProject = { vm.createProject(it) },
+                            onRenameProject = { old, next -> vm.renameProject(old, next) },
+                            onDeleteProject = { vm.deleteProject(it) },
+                            onSortChange = { vm.setSortBy(it) },
                             onQueryChange = { vm.setQuery(it) },
                             onFilterChange = { vm.setFilter(it) },
                             onToggleGrid = { vm.toggleGrid() },
                             onOpenHelp = { vm.setShowHelp(true) },
-                            onCancelBusy = { vm.cancelBusy() },
+                            onToggleQueueExpanded = { vm.toggleQueueExpanded() },
+                            onCancelQueueItem = { vm.cancelQueueItem(it) },
+                            onClearFinishedQueue = { vm.clearFinishedQueue() },
                             onDismissError = { vm.dismissError() },
                             onDismissInfo = { vm.dismissInfo() },
                         )
@@ -132,6 +146,9 @@ class MainActivity : ComponentActivity() {
                             onAppendSlide = {
                                 pendingImportMode = ImportMode.APPEND
                                 openMediaLauncher.launch(arrayOf("image/*"))
+                            },
+                            onPickCover = {
+                                pickCoverLauncher.launch(arrayOf("image/*"))
                             },
                             onImportFullReport = {
                                 openReportLauncher.launch(arrayOf("application/json", "text/plain"))

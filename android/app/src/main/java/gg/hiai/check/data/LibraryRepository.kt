@@ -1,6 +1,7 @@
 package gg.hiai.check.data
 
 import android.content.Context
+import gg.hiai.check.model.LibrarySnapshot
 import gg.hiai.check.model.MediaSeries
 import gg.hiai.check.model.ModelJson
 import java.io.File
@@ -12,17 +13,20 @@ class LibraryRepository(context: Context) {
     private val coversDir = File(dir, "covers").apply { mkdirs() }
 
     @Synchronized
-    fun load(): List<MediaSeries> {
-        if (!indexFile.isFile) return emptyList()
+    fun loadSnapshot(): LibrarySnapshot {
+        if (!indexFile.isFile) return LibrarySnapshot(emptyList(), emptyList())
         return runCatching {
-            ModelJson.decodeLibrary(indexFile.readText(Charsets.UTF_8))
-        }.getOrDefault(emptyList())
+            ModelJson.decodeLibrarySnapshot(indexFile.readText(Charsets.UTF_8))
+        }.getOrDefault(LibrarySnapshot(emptyList(), emptyList()))
     }
 
     @Synchronized
-    fun save(items: List<MediaSeries>) {
+    fun load(): List<MediaSeries> = loadSnapshot().items
+
+    @Synchronized
+    fun save(items: List<MediaSeries>, projects: List<String> = emptyList()) {
         val tmp = File(dir, "index.json.tmp")
-        tmp.writeText(ModelJson.encodeLibrary(items), Charsets.UTF_8)
+        tmp.writeText(ModelJson.encodeLibrary(items, projects), Charsets.UTF_8)
         if (!tmp.renameTo(indexFile)) {
             indexFile.writeText(tmp.readText(Charsets.UTF_8), Charsets.UTF_8)
             tmp.delete()

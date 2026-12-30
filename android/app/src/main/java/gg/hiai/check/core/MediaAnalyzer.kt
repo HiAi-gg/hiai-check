@@ -92,14 +92,14 @@ class MediaAnalyzer(private val context: Context) {
 
     suspend fun ingestAndAnalyzeUri(
         uri: Uri,
-        onProgress: (String) -> Unit,
+        onProgress: (percent: Int, stage: String) -> Unit,
     ): MediaAsset {
         val name = resolveDisplayName(uri)
         val mime = resolveMimeType(uri, name)
         val ext = name.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }.take(6).ifEmpty {
             mime.substringAfter('/', "bin").filter { it.isLetterOrDigit() }.take(6)
         }
-        onProgress("Reading $name…")
+        onProgress(2, "Reading $name…")
         val tmp = File.createTempFile("ingest", ".$ext", tempDir)
         val md = MessageDigest.getInstance("SHA-256")
         var size = 0L
@@ -122,6 +122,7 @@ class MediaAnalyzer(private val context: Context) {
             if (!dest.isFile || dest.length() != size) {
                 tmp.copyTo(dest, overwrite = true)
             }
+            onProgress(10, "Inspecting $name…")
             return analyzeLocalFile(dest, name, mime, hash, size, onProgress)
         } finally {
             tmp.delete()
@@ -132,7 +133,7 @@ class MediaAnalyzer(private val context: Context) {
         source: File,
         displayName: String,
         mimeType: String,
-        onProgress: (String) -> Unit,
+        onProgress: (percent: Int, stage: String) -> Unit,
     ): MediaAsset {
         val hash = CheckArchive.sha256Hex(source)
         val ext = displayName.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }.take(6).ifEmpty {
@@ -142,6 +143,7 @@ class MediaAnalyzer(private val context: Context) {
         if (!dest.isFile || dest.length() != source.length()) {
             source.copyTo(dest, overwrite = true)
         }
+        onProgress(10, "Inspecting $displayName…")
         return analyzeLocalFile(dest, displayName, mimeType, hash, dest.length(), onProgress)
     }
 
@@ -151,7 +153,7 @@ class MediaAnalyzer(private val context: Context) {
         mimeType: String,
         sha256: String,
         sizeBytes: Long,
-        onProgress: (String) -> Unit,
+        onProgress: (percent: Int, stage: String) -> Unit,
     ): MediaAsset {
         val isVideo = mimeType.startsWith("video/") || videoExtRegex.containsMatchIn(displayName)
         if (sizeBytes <= 0L) {
@@ -172,7 +174,9 @@ class MediaAnalyzer(private val context: Context) {
                 if (!mimeType.startsWith("image/") && !imageExtRegex.containsMatchIn(displayName)) {
                     error("Unsupported image type")
                 }
-                analyzeImage(file, displayName, mimeType, sha256, sizeBytes)
+                analyzeImage(file, displayName, mimeType, sha256, sizeBytes).also {
+                    onProgress(100, "Ready")
+                }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -232,7 +236,7 @@ class MediaAnalyzer(private val context: Context) {
         mimeType: String,
         sha256: String,
         sizeBytes: Long,
-        onProgress: (String) -> Unit,
+        onProgress: (percent: Int, stage: String) -> Unit,
     ): MediaAsset {
         val retriever = MediaMetadataRetriever()
         var videoCodec: String? = null
@@ -318,17 +322,18 @@ class MediaAnalyzer(private val context: Context) {
                     prevGray = analysis.gray
                     rows += analysis.reading
                 }
-                val pct = ((90.0 * (i + 1)) / count).roundToInt()
-                onProgress("Checking $displayName · $pct%")
+                val pct = (10 + (78.0 * (i + 1)) / count).roundToInt().coerceIn(10, 88)
+                onProgress(pct, "Checking frames · ${i + 1}/$count")
             }
         } finally {
             retriever.release()
         }
 
         val peak = if (audioTracks > 0) {
-            onProgress("Checking audio · $displayName")
+            onProgress(92, "Checking audio peaks…")
             decodeAudioPeak(file)
         } else null
+        onProgress(100, "Ready")
 
         return MediaAsset(
             fileName = displayName,
@@ -431,6 +436,27 @@ class MediaAnalyzer(private val context: Context) {
             runCatching { codec?.stop() }
             runCatching { codec?.release() }
             runCatching { extractor.release() }
+        }
+    }
+
+    /**
+     * Imports a user-picked image as a cover JPEG (orientation-aware, capped at 2048px).
+     */
+    fun importCustomCover(uri: Uri): File {
+        val tmp = copyUriToTemp(uri, "cover")
+        try {
+            val bmp = decodeOrientedBitmap(tmp, 2048) ?: error("Cannot decode selected cover image.")
+            val out = File(coversDir, "${UUID.randomUUID()}.jpg")
+            try {
+                FileOutputStream(out).use { fos ->
+                    bmp.compress(Bitmap.CompressFormat.JPEG, 94, fos)
+                }
+                return out
+            } finally {
+                bmp.recycle()
+            }
+        } finally {
+            tmp.delete()
         }
     }
 

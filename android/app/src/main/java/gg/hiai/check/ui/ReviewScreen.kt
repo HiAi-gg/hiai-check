@@ -111,6 +111,7 @@ fun ReviewScreen(
     onAddVersion: () -> Unit,
     onReplaceSlide: () -> Unit,
     onAppendSlide: () -> Unit,
+    onPickCover: () -> Unit,
     onImportFullReport: () -> Unit,
     onSaveSharedNotes: () -> Unit,
 ) {
@@ -127,6 +128,7 @@ fun ReviewScreen(
     var langMenuOpen by remember { mutableStateOf(false) }
     var rightsMenuOpen by remember { mutableStateOf(false) }
     var statusMenuOpen by remember { mutableStateOf(false) }
+    var showProjectAssign by remember { mutableStateOf(false) }
 
     var noteDraft by remember(asset.id) { mutableStateOf("") }
     var noteTimed by remember(asset.id) { mutableStateOf(true) }
@@ -227,19 +229,40 @@ fun ReviewScreen(
                             Text("Compare", fontSize = 12.sp, fontWeight = if (state.comparePrevious) FontWeight.Bold else FontWeight.Normal)
                         }
                     }
+                    OutlinedButton(
+                        onClick = { showProjectAssign = true },
+                        border = BorderStroke(1.dp, if (series.project.isNotEmpty()) CheckLime else CheckBorder),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    ) {
+                        Text(
+                            text = series.project.ifEmpty { "+ Project" },
+                            color = if (series.project.isNotEmpty()) CheckLime else CheckSoft,
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
 
         if (state.errorText != null) AlertBanner(state.errorText, CheckWarn) { vm.dismissError() }
         if (state.infoText != null) AlertBanner(state.infoText, CheckLime) { vm.dismissInfo() }
-        if (state.busyText != null) {
+        if (state.exportStatus != null) {
             LinearProgressIndicator(
                 modifier = Modifier.fillMaxWidth(),
                 color = CheckLime,
                 trackColor = CheckControl,
             )
         }
+        QueuePanel(
+            queue = state.queue,
+            expanded = state.queueExpanded,
+            onToggleExpanded = { vm.toggleQueueExpanded() },
+            onCancelItem = { vm.cancelQueueItem(it) },
+            onOpenResult = { vm.selectSeries(it) },
+            onClearFinished = { vm.clearFinishedQueue() },
+        )
 
         LazyColumn(
             modifier = Modifier
@@ -467,17 +490,18 @@ fun ReviewScreen(
                     border = BorderStroke(1.dp, CheckLine),
                     shape = RoundedCornerShape(12.dp),
                 ) {
-                    Column(Modifier.padding(10.dp)) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            version.coverPath?.let { path ->
-                                var coverBmp by remember(path) { mutableStateOf<Bitmap?>(null) }
-                                LaunchedEffect(path) {
+                            val coverPath = version.coverPath
+                            if (coverPath != null) {
+                                var coverBmp by remember(coverPath) { mutableStateOf<Bitmap?>(null) }
+                                LaunchedEffect(coverPath) {
                                     coverBmp = withContext(Dispatchers.IO) {
-                                        vm.analyzer.decodeOrientedBitmap(File(path), 160)
+                                        vm.analyzer.decodeOrientedBitmap(File(coverPath), 160)
                                     }
                                 }
                                 coverBmp?.let {
@@ -486,12 +510,48 @@ fun ReviewScreen(
                                         contentDescription = "Cover",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
-                                            .size(width = 48.dp, height = 36.dp)
-                                            .clip(RoundedCornerShape(6.dp)),
+                                            .size(width = 48.dp, height = 48.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .border(1.dp, CheckLime, RoundedCornerShape(8.dp)),
                                     )
                                 }
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 48.dp, height = 48.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(CheckControl)
+                                        .border(1.dp, CheckBorder, RoundedCornerShape(8.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text("No\ncover", color = CheckSoft, fontSize = 9.sp, lineHeight = 10.sp)
+                                }
                             }
-                            SmallActionBtn("Set cover") { vm.captureCoverOrCrop(saveAsVersion = false) }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = if (coverPath != null) "Cover set" else "Cover image",
+                                    color = CheckText,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    item { SmallActionBtn("Add cover", onClick = onPickCover) }
+                                    item {
+                                        SmallActionBtn(if (asset.isVideo) "Frame as cover" else "Use slide") {
+                                            vm.captureCoverOrCrop(saveAsVersion = false)
+                                        }
+                                    }
+                                    if (coverPath != null) {
+                                        item { SmallActionBtn("Remove") { vm.clearCover() } }
+                                    }
+                                }
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
                             LabeledCheck("Safe zone", state.safeZone) { vm.setSafeZone(it) }
                             LabeledCheck("Crop", state.cropPreview) { vm.setCropPreview(it) }
                         }
@@ -922,6 +982,16 @@ fun ReviewScreen(
                 }
             }
         }
+    }
+
+    if (showProjectAssign) {
+        ProjectAssignDialog(
+            currentProject = series.project,
+            projects = state.allProjects(),
+            title = "Project for \"${series.name}\"",
+            onSelect = { proj -> vm.assignSeriesProject(series.id, proj) },
+            onDismiss = { showProjectAssign = false },
+        )
     }
 }
 

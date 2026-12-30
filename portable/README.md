@@ -1,4 +1,4 @@
-# HiAi-Check 0.2.2
+# HiAi-Check 0.3.0
 
 Review a video, a photo or an ordered carousel on your own device. MIT. No sign-in or remote analysis. Open the packaged **dist/index.html** directly in a modern browser. For local PWA testing run the server and open http://127.0.0.1:4180/check. Install from the browser menu. The installed start URL is /check/app. After the first online load, close all Check windows to activate a waiting update. Cache storage holds only the app shell and icons. Browser storage may be reclaimed. Keep originals and export work before clearing it.
 

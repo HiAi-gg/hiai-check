@@ -58,7 +58,65 @@ export type Version = {
   position: number;
   reviewed?: string;
 };
-export type Series = { id: string; name: string; versions: Version[]; active: number; revision: number };
+export type LibrarySort = 'project' | 'newest' | 'name' | 'status' | 'type';
+export type Series = {
+  id: string;
+  name: string;
+  versions: Version[];
+  active: number;
+  revision: number;
+  project?: string;
+  updatedAt?: number;
+};
+const statusOrder = ['New', 'Reviewed', 'Needs changes', 'Accepted'];
+export function normalizeProject(raw = ''): string {
+  return raw.trim().replace(/\s+/g, ' ').slice(0, 48);
+}
+export function allProjects(items: Series[], extra: string[] = []): string[] {
+  const seen = new Map<string, string>();
+  for (const name of [...extra, ...items.map((s) => s.project || '')]) {
+    const clean = normalizeProject(name);
+    if (clean && !seen.has(clean.toLowerCase())) seen.set(clean.toLowerCase(), clean);
+  }
+  return Array.from(seen.values()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+}
+export function sortSeries(items: Series[], mode: LibrarySort): Series[] {
+  const list = [...items];
+  const isVideo = (s: Series) => Boolean(s.versions[s.active]?.slides[0]?.video);
+  const byNewest = (a: Series, b: Series) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
+  return list.sort((a, b) => {
+    if (mode === 'project') {
+      const pa = normalizeProject(a.project);
+      const pb = normalizeProject(b.project);
+      if (!pa !== !pb) return pa ? -1 : 1;
+      const cmp = pa.localeCompare(pb, undefined, { sensitivity: 'base' });
+      return cmp || byNewest(a, b);
+    }
+    if (mode === 'name') return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+    if (mode === 'status') {
+      const sa = statusOrder.indexOf(a.versions[a.active]?.status ?? '');
+      const sb = statusOrder.indexOf(b.versions[b.active]?.status ?? '');
+      return (sa < 0 ? 99 : sa) - (sb < 0 ? 99 : sb) || byNewest(a, b);
+    }
+    if (mode === 'type') return Number(isVideo(b)) - Number(isVideo(a)) || byNewest(a, b);
+    return byNewest(a, b);
+  });
+}
+export function groupByProject(items: Series[]): { name: string; items: Series[] }[] {
+  const map = new Map<string, Series[]>();
+  for (const item of items) {
+    const key = normalizeProject(item.project);
+    const bucket = map.get(key) ?? [];
+    bucket.push(item);
+    map.set(key, bucket);
+  }
+  return Array.from(map.entries())
+    .sort(([a], [b]) => {
+      if (!a !== !b) return a ? -1 : 1;
+      return a.localeCompare(b, undefined, { sensitivity: 'base' });
+    })
+    .map(([name, group]) => ({ name, items: group }));
+}
 export const uid = () => crypto.randomUUID();
 export function version(slides: Asset[], language = 'en'): Version {
   return {
@@ -74,8 +132,16 @@ export function version(slides: Asset[], language = 'en'): Version {
     position: 0,
   };
 }
-export function series(name: string, v: Version): Series {
-  return { id: uid(), name, versions: [v], active: 0, revision: 0 };
+export function series(name: string, v: Version, project = ''): Series {
+  return {
+    id: uid(),
+    name,
+    versions: [v],
+    active: 0,
+    revision: 0,
+    project: normalizeProject(project),
+    updatedAt: Date.now(),
+  };
 }
 export async function digest(file: Blob, signal?: AbortSignal) {
   const hash = sha256.create();
